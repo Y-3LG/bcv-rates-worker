@@ -10,3 +10,9 @@ kv_namespaces = [
 # */5: tasas (BCV oficial + Binance P2P). */30: intervención cambiaria (se
 # publica pocas veces por semana, no hace falta pollear seguido).
 crons = ["*/5 * * * *", "*/30 * * * *"]
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
