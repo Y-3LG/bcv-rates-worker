@@ -1,9 +1,5 @@
 // Última intervención cambiaria publicada por el BCV.
-// El sitio expone un endpoint de exportación (Drupal Views Data Export) que
-// devuelve una tabla HTML mínima — mucho más liviana que la página completa —
-// aunque el Content-Type diga "xls", el body es HTML plano y ya viene
-// ordenado con la más reciente primero.
-
+// El endpoint de exportación devuelve una tabla HTML mínima, vía el proxy Vercel.
 import { parseVzlaNumber } from "./parse";
 
 export interface Intervencion {
@@ -12,16 +8,17 @@ export interface Intervencion {
   tasaEurBs: number;
 }
 
+const BCV_PROXY_URL = "https://binance-proxy-mocha.vercel.app/api/bcv";
+const INTERVENCION_PATH = "/cambiaria/export/intervencion-cambiaria";
+
 export async function fetchLatestIntervencion(): Promise<Intervencion> {
-  const res = await fetch(
-    "https://www.bcv.org.ve/cambiaria/export/intervencion-cambiaria",
-    { headers: { "User-Agent": "Mozilla/5.0 (compatible; CambioAppBot/1.0)" } }
-  );
-  if (!res.ok) throw new Error(`Intervencion cambiaria error: ${res.status}`);
+  const url = `${BCV_PROXY_URL}?path=${encodeURIComponent(INTERVENCION_PATH)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Intervencion cambiaria proxy error: ${res.status}`);
 
   const html = await res.text();
   const rowMatch = html.match(
-    /<tr[^>]*>\s*<td>([^<]+)<\/td>\s*<td>([^<]+)<\/td>\s*<td>([^<]+)<\/td>\s*<\/tr>/
+    /<tr[^>]*>\\s*<td>([^<]+)<\\/td>\\s*<td>([^<]+)<\\/td>\\s*<td>([^<]+)<\\/td>\\s*<\\/tr>/
   );
   if (!rowMatch) {
     throw new Error("Intervencion cambiaria: no se encontró ninguna fila — el sitio pudo haber cambiado su HTML");
