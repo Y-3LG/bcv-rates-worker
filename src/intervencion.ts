@@ -12,13 +12,13 @@ const BCV_PROXY_URL = "https://binance-proxy-mocha.vercel.app/api/bcv";
 const INTERVENCION_PATH = "/cambiaria/export/intervencion-cambiaria";
 
 export async function fetchLatestIntervencion(): Promise<Intervencion> {
-  const url = `${BCV_PROXY_URL}?path=${encodeURIComponent(INTERVENCION_PATH)}`;
+  const url = BCV_PROXY_URL + "?path=" + encodeURIComponent(INTERVENCION_PATH);
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Intervencion cambiaria proxy error: ${res.status}`);
+  if (!res.ok) throw new Error("Intervencion cambiaria proxy error: " + res.status);
 
   const html = await res.text();
   const rowMatch = html.match(
-    /<tr[^>]*>\\s*<td>([^<]+)<\\/td>\\s*<td>([^<]+)<\\/td>\\s*<td>([^<]+)<\\/td>\\s*<\\/tr>/
+    /<tr[^>]*>\s*<td>([^<]+)<\/td>\s*<td>([^<]+)<\/td>\s*<td>([^<]+)<\/td>\s*<\/tr>/
   );
   if (!rowMatch) {
     throw new Error("Intervencion cambiaria: no se encontró ninguna fila — el sitio pudo haber cambiado su HTML");
