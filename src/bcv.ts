@@ -1,9 +1,5 @@
-// Tasa oficial publicada por el BCV, extraída directamente de su página principal.
-// El bloque "Tipo de Cambio de Referencia" es HTML server-rendered con IDs fijos
-// por divisa (#dolar, #euro, #yuan, #lira, #rublo), cada uno con un
-// <strong class="strong-tb">valor</strong>. También trae la fecha valor en un
-// atributo ISO máquina-legible, que usamos para saber si el BCV ya actualizó hoy.
-
+// Tasa oficial publicada por el BCV, extraída de su página principal.
+// El HTML se obtiene mediante el proxy Node.js de Vercel para evitar el SSL 526.
 import { parseVzlaNumber } from "./parse";
 
 export interface BcvOficial {
@@ -23,11 +19,11 @@ const FIELD_IDS: Record<keyof Omit<BcvOficial, "valueDate">, string> = {
   rub: "rublo",
 };
 
+const BCV_PROXY_URL = "https://binance-proxy-mocha.vercel.app/api/bcv";
+
 export async function fetchBcvOficial(): Promise<BcvOficial> {
-  const res = await fetch("https://www.bcv.org.ve/", {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; CambioAppBot/1.0)" },
-  });
-  if (!res.ok) throw new Error(`BCV error: ${res.status}`);
+  const res = await fetch(BCV_PROXY_URL);
+  if (!res.ok) throw new Error(`BCV proxy error: ${res.status}`);
 
   const values: Record<string, string> = {};
   let valueDate: string | null = null;
@@ -50,7 +46,6 @@ export async function fetchBcvOficial(): Promise<BcvOficial> {
     rewriter = rewriter.on(`#${id} .strong-tb`, new ValueHandler(key));
   }
   rewriter = rewriter.on('.pull-right.dinpro span[property="dc:date"]', new DateHandler());
-
   await rewriter.transform(res).arrayBuffer();
 
   const missing = Object.keys(FIELD_IDS).filter((k) => !values[k]);
